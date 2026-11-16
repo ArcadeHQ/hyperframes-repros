@@ -6,6 +6,11 @@
     "dev": "npx --yes hyperframes@0.8.3 preview",
     "check": "npx --yes hyperframes@0.8.3 check",
     "render": "npx --yes hyperframes@0.8.3 render",
-    "publish": "npx --yes hyperframes@0.8.3 publish"
+    "publish": "npx --yes hyperframes@0.8.3 publish",
+    "repro:motion-blur-reinit": "playwright install chromium && node motion-blur-reinit/repro.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.60.0",
+    "pngjs": "7.0.0"
   }
 }
