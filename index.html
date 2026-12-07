@@ -5,26 +5,13 @@
     <meta name="viewport" content="width=1920, height=1080" />
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
     <style>
-      * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-      }
-      html,
       body {
         margin: 0;
-        width: 1920px;
-        height: 1080px;
-        overflow: hidden;
-        background: #000;
+        background: #0b1020;
       }
-      body {
-        font-family: "Inter", sans-serif;
-      }
-      code,
-      pre,
-      .monospace {
-        font-family: "JetBrains Mono", monospace;
+      #field {
+        position: absolute;
+        inset: 0;
       }
     </style>
   </head>
@@ -33,27 +20,72 @@
       id="root"
       data-composition-id="main"
       data-start="0"
-      data-duration="10"
+      data-duration="20"
       data-width="1920"
       data-height="1080"
     >
-      
-      
+      <canvas
+        id="field"
+        class="clip"
+        width="1920"
+        height="1080"
+        data-start="0"
+        data-duration="20"
+        data-track-index="0"
+        data-layout-allow-overflow
+      ></canvas>
 
-      <!--
-        Add your clips here. Example:
-        <div id="title" class="clip" data-start="0" data-duration="5" data-track-index="1"
-             style="font-size: 64px; color: #fff; padding: 40px">
-          Hello World
-        </div>
-      -->
+      <audio id="music" src="assets/music.mp3" data-start="0" data-duration="20" data-track-index="1" data-volume="0.3"></audio>
+      <audio id="line-1" src="assets/line.mp3" data-start="0" data-duration="4" data-track-index="2"></audio>
+      <audio id="line-2" src="assets/line.mp3" data-start="4" data-duration="4" data-track-index="2"></audio>
+      <audio id="line-3" src="assets/line.mp3" data-start="8" data-duration="4" data-track-index="2"></audio>
+      <audio id="line-4" src="assets/line.mp3" data-start="12" data-duration="4" data-track-index="2"></audio>
+      <audio id="line-5" src="assets/line.mp3" data-start="16" data-duration="4" data-track-index="2"></audio>
     </div>
 
     <script>
-      window.__timelines = window.__timelines || {};
+      const ctx = document.getElementById("field").getContext("2d");
+      let draws = 0;
+
+      // 6,000 dots, placed from the scene time alone.
+      function drawAt(t) {
+        ctx.clearRect(0, 0, 1920, 1080);
+        for (let i = 0; i < 6000; i++) {
+          const x = (i * 97 + t * (20 + (i % 50))) % 1920;
+          const y = (i * 53 + 30 * Math.sin(t + i)) % 1080;
+          ctx.fillStyle = `hsl(${i % 360} 80% 65%)`;
+          ctx.beginPath();
+          ctx.arc(x, y, 2 + (i % 4), 0, 7);
+          ctx.fill();
+        }
+        draws += 1;
+      }
+
+      // The pattern of the catalog's camera-dolly-zoom block: a setter redraws on every seek.
+      const clock = {
+        _t: 0,
+        get t() {
+          return this._t;
+        },
+        set t(value) {
+          this._t = value;
+          drawAt(value);
+        },
+      };
+
       const tl = gsap.timeline({ paused: true });
-      // Example: tl.from("#title", { opacity: 0, y: -50, duration: 1 }, 0);
-      window.__timelines["main"] = tl;
+      tl.to(clock, { t: 20, duration: 20, ease: "none" }, 0);
+      window.__timelines = window.__timelines || {};
+      window.__timelines.main = tl;
+
+      // Nothing has played yet: every draw counted here came from loading the page.
+      new PerformanceObserver((list) => {
+        for (const task of list.getEntries()) {
+          if (task.duration > 500) {
+            console.log(`page blocked ${(task.duration / 1000).toFixed(1)} s; ${draws} redraws so far`);
+          }
+        }
+      }).observe({ type: "longtask", buffered: true });
     </script>
   </body>
 </html>
