@@ -16,43 +16,86 @@
         width: 1920px;
         height: 1080px;
         overflow: hidden;
-        background: #000;
+        background: #fff;
       }
-      body {
-        font-family: "Inter", sans-serif;
+      .layer {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
-      code,
-      pre,
-      .monospace {
-        font-family: "JetBrains Mono", monospace;
+      #trail {
+        isolation: isolate;
+      }
+      .line {
+        font: 600 72px/1.15 Arial, sans-serif;
+        white-space: nowrap;
+        color: #222;
+        transform-origin: 50% 50%;
+        will-change: transform, opacity, filter;
       }
     </style>
   </head>
   <body>
+    <!-- Remove data-motion-blur="on", or add data-motion-blur="off" to #trail, and the render passes. -->
     <div
       id="root"
       data-composition-id="main"
       data-start="0"
-      data-duration="10"
+      data-duration="30"
       data-width="1920"
       data-height="1080"
+      data-motion-blur="on"
     >
-      
-      
-
-      <!--
-        Add your clips here. Example:
-        <div id="title" class="clip" data-start="0" data-duration="5" data-track-index="1"
-             style="font-size: 64px; color: #fff; padding: 40px">
-          Hello World
-        </div>
-      -->
+      <div id="trail" class="layer"></div>
     </div>
 
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
-      // Example: tl.from("#title", { opacity: 0, y: -50, duration: 1 }, 0);
+
+      // One line of text rushes at the camera, from 1x to 12x between 1.45 s and 2.1 s.
+      // It is drawn as 18 faint copies, each a fraction of a frame behind the last:
+      // a hand-made motion trail. Each copy only grows, it does not slide.
+      const COPIES = 18;
+      const FPS = 30;
+      const START = 1.45 * FPS;
+      const LENGTH = 0.65 * FPS;
+      const lines = [];
+      for (let i = 0; i < COPIES; i++) {
+        const layer = document.createElement("div");
+        layer.className = "layer";
+        layer.style.opacity = 1 / COPIES;
+        layer.style.mixBlendMode = "plus-lighter";
+        const line = document.createElement("span");
+        line.className = "line";
+        line.textContent = "The quick brown fox jumps";
+        layer.appendChild(line);
+        document.getElementById("trail").appendChild(layer);
+        lines.push(line);
+      }
+      const clamp = (x) => Math.min(1, Math.max(0, x));
+      const draw = (frame) =>
+        lines.forEach((line, i) => {
+          const t = clamp((frame - i / COPIES - START) / LENGTH);
+          line.style.opacity = String(1 - clamp((t - 0.72) / 0.28));
+          line.style.transform = "scale(" + 1 / (1 - (1 - 1 / 12) * Math.min(t, 0.9999)) + ")";
+          line.style.filter = "blur(" + 0.5 * t + "px)";
+        });
+      // A setter, so the trail is redrawn on every seek.
+      const clock = {
+        _f: 0,
+        get f() {
+          return this._f;
+        },
+        set f(v) {
+          this._f = v;
+          draw(v);
+        },
+      };
+      tl.fromTo(clock, { f: 0 }, { f: 30 * FPS, duration: 30, ease: "none" }, 0);
+      draw(0);
       window.__timelines["main"] = tl;
     </script>
   </body>
